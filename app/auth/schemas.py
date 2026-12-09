@@ -13,6 +13,12 @@ class SignupRequest(BaseModel):
     # huge "password" to burn CPU while it gets hashed.
     password: str = Field(min_length=8, max_length=128)
 
+class LoginRequest(BaseModel):
+    email: EmailStr
+    # No 8-character minimum here: signup enforces strength, login only
+    # checks whether the password matches.
+    password: str = Field(min_length=1, max_length=128)
+
 
 class AuthResponse(BaseModel):
     user_id: UUID

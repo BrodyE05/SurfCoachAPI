@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from . import models  # imported so SQLAlchemy knows the User table exists
+from .auth.router import router as auth_router
 from .database import Base, engine
 
 # Creates any missing tables. Fine for now; later we'll switch to migrations
@@ -8,6 +9,7 @@ from .database import Base, engine
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
+app.include_router(auth_router)
 
 
 @app.get("/health")

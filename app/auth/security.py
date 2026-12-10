@@ -31,7 +31,6 @@ def verify_password(password: str, hashed: str) -> bool:
     except VerifyMismatchError:
         return False
 
-
 # A real hash of a throwaway password. Login checks against it when the email
 # doesn't exist, so "no such user" takes as long as "wrong password" and
 # timing can't reveal which emails have accounts.
@@ -42,3 +41,13 @@ def create_access_token(user_id: str) -> str:
     # "sub" (subject) is the standard JWT claim for "who is this token for".
     payload = {"sub": user_id, "exp": datetime.now(timezone.utc) + TOKEN_LIFETIME}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    
+#This is used to decode the access token to get the user id.
+def decode_access_token(token: str) -> str | None:
+    # Returns the user id stored in the token, or None if the token is
+    # expired, tampered with, or malformed. All three are "not logged in".
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    except jwt.InvalidTokenError:
+        return None
+    return payload.get("sub")

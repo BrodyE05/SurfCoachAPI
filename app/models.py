@@ -1,5 +1,6 @@
 # models.py
 # One class per table. This describes what is stored, nothing else.
+#This is also used so the python can use queries to the database.
 
 import uuid
 from datetime import datetime

@@ -4,6 +4,7 @@ from . import models  # imported so SQLAlchemy knows the User table exists
 from .auth.router import router as auth_router
 from .database import Base, engine
 from .profile.router import router as profile_router
+from .gear.router import router as gear_router
 
 # Creates any missing tables. Fine for now; later we'll switch to migrations
 # (Alembic) once the schema starts changing.
@@ -12,6 +13,7 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI()
 app.include_router(auth_router)
 app.include_router(profile_router)
+app.include_router(gear_router)
 
 
 @app.get("/health")

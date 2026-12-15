@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..auth.dependencies import get_current_user
 from ..database import get_db
+from ..regions import REGION_IDS
 from .geo import haversine_miles
 from .models import Spot
 from .schemas import SkillLevel, SpotOut
@@ -24,6 +25,9 @@ def list_spots(
     db: Session = Depends(get_db),
 ) -> list[SpotOut]:
     """Spots in a region, nearest first. Optionally only one skill level."""
+    if region not in REGION_IDS:
+        raise HTTPException(422, "Unknown region")
+
     query = select(Spot).where(Spot.region == region)
     if skill is not None:
         query = query.where(Spot.skill_level == skill)

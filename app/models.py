@@ -24,6 +24,9 @@ class User(Base):
     # Never the raw password, only the argon2 hash
     hashed_password: Mapped[str] = mapped_column(String)
 
+    # The user's name, for display purposes.
+    name: Mapped[str] = mapped_column(String(50))
+
     # Set by the database itself at insert time.
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

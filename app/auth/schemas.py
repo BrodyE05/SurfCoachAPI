@@ -4,14 +4,18 @@
 
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from typing import Annotated
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
+# The user's name, for display purposes.
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
 class SignupRequest(BaseModel):
     email: EmailStr
     # min_length rejects weak passwords. max_length stops someone sending a
     # huge "password" to burn CPU while it gets hashed.
     password: str = Field(min_length=8, max_length=128)
+    name: Name
 
 class LoginRequest(BaseModel):
     email: EmailStr

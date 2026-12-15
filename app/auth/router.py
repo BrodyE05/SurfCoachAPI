@@ -27,7 +27,7 @@ def signup(body: SignupRequest, db: Session = Depends(get_db)):
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with that email already exists")
 
-    user = User(email=email, hashed_password=hash_password(body.password))
+    user = User(email=email, hashed_password=hash_password(body.password), name=body.name)
     db.add(user)
     try:
         db.commit()

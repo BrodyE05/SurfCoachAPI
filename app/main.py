@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from . import models  # imported so SQLAlchemy knows the User table exists
 from .spots import models as spots_models  # noqa: F401  (registers the spots table)
+from .lessons import models as lessons_models  # noqa: F401  (registers the lesson tables)
 from .auth.router import router as auth_router
 from .database import Base, engine
 from .profile.router import router as profile_router

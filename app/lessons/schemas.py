@@ -1,5 +1,6 @@
-"""Shapes of lesson content. The seed script and tests validate against these."""
+"""Shapes of lesson content and of the lesson API responses."""
 
+import uuid
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -8,6 +9,7 @@ from ..spots.schemas import SkillLevel
 
 Topic = Literal["getting-started", "in-the-water", "waves-and-safety", "gear-care"]
 PageKind = Literal["text", "video", "mistakes"]
+HowCompleted = Literal["read", "skipped"]
 Text = Annotated[str, Field(min_length=1)]
 
 # A normal video or a Short, on the plain YouTube address.
@@ -78,3 +80,42 @@ class LessonContent(Content):
     key_points: list[Text] = Field(min_length=1)
     sort_order: int
     pages: list[PageContent] = Field(min_length=1)
+
+
+# ------------------------------------------------------------- API responses
+
+
+class PageOut(PageContent):
+    # from_attributes lets us build this from a LessonPage database object.
+    model_config = ConfigDict(from_attributes=True)
+
+    position: int
+
+
+class LessonSummary(BaseModel):
+    """One row in the Learn list, with this user's lock and progress."""
+
+    id: uuid.UUID
+    slug: str
+    topic: Topic
+    title: str
+    summary: str
+    skill_level: SkillLevel
+    read_minutes: int
+    locked: bool
+    # True for an unfinished lesson below the user's level.
+    can_skip: bool
+    how_completed: HowCompleted | None
+
+
+class LessonDetail(LessonSummary):
+    key_points: list[str]
+    pages: list[PageOut]
+
+
+class ProgressOut(BaseModel):
+    skill_level: SkillLevel
+    # Lessons at or below the user's level, and how many of those are done.
+    required: int
+    completed: int
+    coach_unlocked: bool

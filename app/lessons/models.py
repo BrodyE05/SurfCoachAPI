@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, Uuid, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -13,6 +13,11 @@ from ..database import Base
 
 class Lesson(Base):
     __tablename__ = "lessons"
+    # Lookups by level and by topic are how the Learn list is filtered.
+    __table_args__ = (
+        Index("idx_lessons_skill_level", "skill_level"),
+        Index("idx_lessons_topic", "topic"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     slug: Mapped[str] = mapped_column(String(60), unique=True)

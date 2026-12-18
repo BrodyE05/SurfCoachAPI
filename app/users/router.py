@@ -7,7 +7,7 @@ from ..auth.dependencies import get_current_user
 from ..auth.security import hash_password, verify_password
 from ..database import get_db
 from ..models import User
-from .schemas import EmailChange, PasswordChange, UserOut, UserUpdate
+from .schemas import AccountDelete, EmailChange, PasswordChange, UserOut, UserUpdate
 
 router = APIRouter(prefix="/users/me", tags=["users"])
 
@@ -78,5 +78,22 @@ def change_password(
         )
 
     user.hashed_password = hash_password(body.new_password)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/delete", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(
+    body: AccountDelete,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    # 403, not 401: a 401 would make the app think the login expired.
+    if not verify_password(body.current_password, user.hashed_password):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Current password is incorrect")
+
+    # The profile and lesson progress rows go with the user, because their
+    # foreign keys are ON DELETE CASCADE in the database.
+    db.delete(user)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -25,3 +25,7 @@ class EmailChange(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
     new_password: Password
+
+
+class AccountDelete(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)

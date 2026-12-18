@@ -99,6 +99,12 @@ def client(database):
     with engine.begin() as connection:
         connection.execute(text("TRUNCATE users CASCADE"))
 
+    # Failed-login counts live in memory, and every test calls from the same
+    # address, so one test's wrong passwords must not lock the next test out.
+    from app.auth.rate_limit import reset_all_limits
+
+    reset_all_limits()
+
 
 @pytest.fixture
 def profile_data():
@@ -142,3 +148,18 @@ def make_user(client, profile_data):
         return user
 
     return make
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    """Catches the password-reset emails the API sends, instead of printing them.
+
+    Each entry has .to, .name and .code, so a test can use the code like a user would.
+    """
+    sent = []
+
+    def fake_send(to, name, code, minutes):
+        sent.append(SimpleNamespace(to=to, name=name, code=code))
+
+    monkeypatch.setattr("app.auth.router.send_password_reset_email", fake_send)
+    return sent

@@ -98,6 +98,73 @@ def test_login_does_not_apply_signup_strength_rules(client):
     assert login(client, password="weak").status_code == 401
 
 
+def wrong_logins(client, count, email="ada@example.com"):
+    """Fails to log in `count` times and returns the status code of each."""
+    return [login(client, email=email, password="Wr0ng-password!").status_code for _ in range(count)]
+
+
+def test_login_locks_after_five_wrong_passwords(client):
+    signup(client)
+    assert wrong_logins(client, 5) == [401] * 5
+    locked = login(client, password="Wr0ng-password!")
+    assert locked.status_code == 429
+    assert locked.json()["detail"] == "Too many failed login attempts. Try again in 15 minutes."
+    assert 0 < int(locked.headers["Retry-After"]) <= 15 * 60
+
+
+def test_a_locked_login_refuses_even_the_right_password(client):
+    signup(client)
+    wrong_logins(client, 5)
+    assert login(client).status_code == 429
+
+
+def test_locked_attempts_do_not_extend_the_lock(client):
+    signup(client)
+    wrong_logins(client, 5)
+    first = int(login(client).headers["Retry-After"])
+    for _ in range(5):
+        login(client)
+    assert int(login(client).headers["Retry-After"]) <= first
+
+
+def test_a_correct_login_resets_the_count(client):
+    signup(client)
+    assert wrong_logins(client, 4) == [401] * 4
+    assert login(client).status_code == 200
+    assert wrong_logins(client, 4) == [401] * 4
+
+
+def test_the_lock_is_per_email(client):
+    signup(client)
+    signup(client, email="grace@example.com")
+    wrong_logins(client, 5)
+    assert login(client).status_code == 429
+    assert login(client, email="grace@example.com").status_code == 200
+
+
+def test_unknown_emails_are_limited_the_same_way(client):
+    # If only real accounts locked, the lock would reveal which emails exist.
+    assert wrong_logins(client, 5, email="nobody@example.com") == [401] * 5
+    assert login(client, email="nobody@example.com").status_code == 429
+
+
+def test_changing_email_case_does_not_dodge_the_lock(client):
+    signup(client)
+    for email in ("ada@example.com", "ADA@example.com", "Ada@Example.com", "ada@EXAMPLE.com", "ADA@EXAMPLE.COM"):
+        assert login(client, email=email, password="Wr0ng-password!").status_code == 401
+    # Yet another capitalisation, and the right password: still locked out.
+    assert login(client, email="aDa@example.com").status_code == 429
+
+
+def test_one_address_trying_many_emails_gets_locked(client):
+    signup(client)
+    for number in range(30):
+        email = f"guess{number}@example.com"
+        assert login(client, email=email, password="Wr0ng-password!").status_code == 401
+    # Every try used a different email, yet this address is now locked.
+    assert login(client).status_code == 429
+
+
 @pytest.mark.parametrize(
     "headers",
     [

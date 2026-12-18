@@ -42,6 +42,22 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    # Exactly the 6 digits from the email. Anything else is a typo, so it is
+    # rejected before it can use up one of the 5 guesses.
+    code: str = Field(pattern=r"^[0-9]{6}$")
+    new_password: Password
+
+
+class MessageResponse(BaseModel):
+    message: str
+
+
 class AuthResponse(BaseModel):
     user_id: UUID
     email: str

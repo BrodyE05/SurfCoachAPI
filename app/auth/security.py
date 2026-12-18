@@ -3,16 +3,41 @@
 # decisions live in exactly one place.
 
 import os
+from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
-# Secret used to sign tokens. Anyone who knows it can forge logins, so in
-# production it comes from an environment variable. The fallback is for local
-# development only.
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me-dev-only-change-me")
+# Used only on your own computer, when no SECRET_KEY is set.
+DEV_SECRET_KEY = "dev-only-change-me-dev-only-change-me"
+MIN_SECRET_KEY_LENGTH = 32
+
+
+def load_secret_key(environ: Mapping[str, str] = os.environ) -> str:
+    """The secret that signs logins. Anyone who knows it can forge a login.
+
+    On your own computer it falls back to a built-in key so nothing needs
+    setting up. A real server sets APP_ENV (anything but "development"), and
+    then the app refuses to start unless SECRET_KEY is a long, private value.
+    """
+    key = environ.get("SECRET_KEY")
+    app_env = environ.get("APP_ENV", "development").strip().lower()
+
+    if app_env == "development":
+        return key or DEV_SECRET_KEY
+
+    if not key or key == DEV_SECRET_KEY or len(key) < MIN_SECRET_KEY_LENGTH:
+        raise RuntimeError(
+            f"SECRET_KEY must be set to a private random value of at least "
+            f"{MIN_SECRET_KEY_LENGTH} characters when APP_ENV is '{app_env}'. "
+            'Make one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
+        )
+    return key
+
+
+SECRET_KEY = load_secret_key()
 ALGORITHM = "HS256"
 TOKEN_LIFETIME = timedelta(days=7)
 
